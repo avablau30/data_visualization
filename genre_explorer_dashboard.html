@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Genre Explorer & Music DNA Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --card-bg: #141417;
+      --border-color: #27272a;
+      --text-main: #ffffff;
+      --text-muted: #a1a1aa;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #09090b !important;
+      color: #ffffff !important;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 3px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    .heat-cell {
+      transition: transform 0.1s ease;
+    }
+
+    .heat-cell:hover {
+      transform: scale(1.06);
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body class="h-screen w-screen flex flex-col p-2.5 md:p-3.5 gap-2.5 box-border overflow-hidden bg-[#09090b] text-white">
+
+  <!-- COMPACT TOP BAR -->
+  <header
+    class="shrink-0 bg-[#141417] border border-[#27272a] rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-2.5 shadow-lg shadow-black/40">
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#1db954] animate-pulse"></span>
+        <span class="text-xs font-bold uppercase tracking-wider text-[#1db954]">1. Genre Explorer</span>
+      </div>
+      <div class="h-4 w-px bg-[#27272a] hidden sm:block"></div>
+      <div>
+        <h1 class="text-sm md:text-base font-extrabold text-white tracking-tight leading-none inline">
+          Genre Explorer & Music DNA
+        </h1>
+        <span class="text-xs text-[#a1a1aa] ml-2 hidden md:inline">
+          • <strong class="text-white">Question:</strong> How do music genres differ, and what makes them unique?
+        </span>
+      </div>
+    </div>
+
+    <!-- Genre Selectors & Presets Controls -->
+    <div class="flex items-center gap-2 flex-wrap text-xs">
+      <!-- Genre 1 Selector -->
+      <div class="flex items-center gap-1.5 bg-[#10b981]/15 border border-[#10b981]/40 px-2 py-1 rounded-lg">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+        <label for="genreSelect1" class="font-bold text-[#10b981] text-[11px] uppercase">G1:</label>
+        <select id="genreSelect1"
+          class="bg-[#141417] text-white border-0 font-semibold text-xs outline-none cursor-pointer">
+        </select>
+      </div>
+
+      <!-- Genre 2 Selector -->
+      <div class="flex items-center gap-1.5 bg-[#a855f7]/15 border border-[#a855f7]/40 px-2 py-1 rounded-lg">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span>
+        <label for="genreSelect2" class="font-bold text-[#a855f7] text-[11px] uppercase">G2:</label>
+        <select id="genreSelect2"
+          class="bg-[#141417] text-white border-0 font-semibold text-xs outline-none cursor-pointer">
+        </select>
+      </div>
+
+      <!-- Preset Buttons -->
+      <div class="hidden xl:flex items-center gap-1 pl-1">
+        <button onclick="setGenres('k-pop', 'grunge')"
+          class="px-2 py-1 rounded bg-[#1e1e24] hover:bg-[#27272a] border border-[#27272a] text-[11px] text-[#a1a1aa] hover:text-white transition cursor-pointer">K-Pop
+          / Grunge</button>
+        <button onclick="setGenres('electronic', 'classical')"
+          class="px-2 py-1 rounded bg-[#1e1e24] hover:bg-[#27272a] border border-[#27272a] text-[11px] text-[#a1a1aa] hover:text-white transition cursor-pointer">Electronic
+          / Classical</button>
+        <button onclick="setGenres('acoustic', 'black-metal')"
+          class="px-2 py-1 rounded bg-[#1e1e24] hover:bg-[#27272a] border border-[#27272a] text-[11px] text-[#a1a1aa] hover:text-white transition cursor-pointer">Acoustic
+          / Metal</button>
+        <button onclick="setGenres('hip-hop', 'jazz')"
+          class="px-2 py-1 rounded bg-[#1e1e24] hover:bg-[#27272a] border border-[#27272a] text-[11px] text-[#a1a1aa] hover:text-white transition cursor-pointer">Hip-Hop
+          / Jazz</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN DASHBOARD GRID -->
+  <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 overflow-hidden">
+
+    <!-- ==================== COLUMN 1: MUSIC DNA (Radar + Head-to-Head) ==================== -->
+    <section
+      class="lg:col-span-4 flex flex-col min-h-0 bg-[#141417] border border-[#27272a] rounded-xl p-3 shadow-lg shadow-black/30 overflow-hidden">
+      <!-- Panel Header -->
+      <div class="shrink-0 flex items-center justify-between pb-2 border-b border-[#27272a]">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+            <span>🧬 Music DNA Radar Chart</span>
+          </h2>
+          <span class="text-[10px] text-[#a1a1aa]">Audio characteristics profile (0.0 – 1.0)</span>
+        </div>
+        <div class="flex items-center gap-2.5 text-[11px] font-bold">
+          <span class="flex items-center gap-1 text-[#10b981]"><span
+              class="w-2 h-2 rounded-full bg-[#10b981]"></span><span id="legendName1"
+              class="truncate max-w-[70px]">G1</span></span>
+          <span class="flex items-center gap-1 text-[#a855f7]"><span
+              class="w-2 h-2 rounded-full bg-[#a855f7]"></span><span id="legendName2"
+              class="truncate max-w-[70px]">G2</span></span>
+        </div>
+      </div>
+
+      <!-- Radar SVG -->
+      <div class="shrink-0 flex items-center justify-center py-1">
+        <svg id="radarSvg" viewBox="0 0 320 250" class="w-full max-w-[280px] h-auto overflow-visible"></svg>
+      </div>
+
+      <!-- Head-to-Head Metric Bars -->
+      <div class="flex-1 min-h-0 flex flex-col pt-2 border-t border-[#27272a] overflow-hidden">
+        <div
+          class="shrink-0 flex items-center justify-between text-[11px] font-bold pb-1 text-[#a1a1aa] uppercase tracking-wider">
+          <span>Dimension</span>
+          <span><span class="text-[#10b981]" id="statG1Name">G1</span> vs <span class="text-[#a855f7]"
+              id="statG2Name">G2</span></span>
+        </div>
+        <div id="metricsComparisonList" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 space-y-1.5 text-xs">
+          <!-- Injected via JS -->
+        </div>
+
+        <!-- Compact Audio Takeaway -->
+        <div id="dnaTakeaway"
+          class="shrink-0 mt-2 p-2 rounded-lg bg-[#1a1a20] border border-[#27272a] text-[11px] leading-tight text-[#a1a1aa]">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== COLUMN 2: POPULARITY BAR CHART ==================== -->
+    <section
+      class="lg:col-span-4 flex flex-col min-h-0 bg-[#141417] border border-[#27272a] rounded-xl p-3 shadow-lg shadow-black/30 overflow-hidden">
+      <!-- Panel Header -->
+      <div class="shrink-0 flex items-center justify-between pb-2 border-b border-[#27272a]">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+            <span>📊 Popularity Comparison</span>
+          </h2>
+          <span class="text-[10px] text-[#a1a1aa]">Average popularity score (0 – 100)</span>
+        </div>
+        <!-- View Filters -->
+        <div class="flex items-center gap-1 text-[11px]">
+          <button onclick="setBarView(10)" id="btn-bar-10"
+            class="px-2 py-0.5 rounded bg-white/15 font-bold text-white transition cursor-pointer">Top 10</button>
+          <button onclick="setBarView(25)" id="btn-bar-25"
+            class="px-2 py-0.5 rounded bg-[#1e1e24] hover:bg-[#27272a] text-[#a1a1aa] transition cursor-pointer">Top
+            25</button>
+          <button onclick="setBarView('all')" id="btn-bar-all"
+            class="px-2 py-0.5 rounded bg-[#1e1e24] hover:bg-[#27272a] text-[#a1a1aa] transition cursor-pointer">All</button>
+          <button onclick="setBarView('bottom')" id="btn-bar-bottom"
+            class="px-2 py-0.5 rounded bg-[#1e1e24] hover:bg-[#27272a] text-[#a1a1aa] transition cursor-pointer">Lowest</button>
+        </div>
+      </div>
+
+      <!-- Spotlight Banner for G1 & G2 -->
+      <div id="popularitySpotlight" class="shrink-0 py-2 border-b border-[#27272a] space-y-1">
+        <!-- Injected via JS -->
+      </div>
+
+      <!-- Scrollable Bar Chart List -->
+      <div class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 mt-2">
+        <div id="barChartContainer" class="space-y-1.5">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== COLUMN 3: CONDENSED FEATURE HEATMAP ==================== -->
+    <section
+      class="lg:col-span-4 flex flex-col min-h-0 bg-[#141417] border border-[#27272a] rounded-xl p-3 shadow-lg shadow-black/30 overflow-hidden">
+      <!-- Panel Header -->
+      <div class="shrink-0 flex items-center justify-between pb-2 border-b border-[#27272a]">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+            <span>🔥 Audio Feature Heatmap</span>
+          </h2>
+          <span class="text-[10px] text-[#a1a1aa]">Condensed matrix • Click header to sort</span>
+        </div>
+        <div class="flex items-center gap-1 text-[10px] text-[#a1a1aa]">
+          <span class="w-2.5 h-2.5 rounded bg-[#121215] border border-[#27272a]"></span> 0.0
+          <span class="w-8 h-2 rounded bg-gradient-to-r from-[#121215] via-teal-700 to-[#10b981]"></span>
+          <span class="w-2.5 h-2.5 rounded bg-[#10b981]"></span> 1.0
+        </div>
+      </div>
+
+      <!-- Quick Rows Filter -->
+      <div class="shrink-0 flex items-center justify-between py-1.5 text-[11px] border-b border-[#27272a]">
+        <span class="text-[#a1a1aa] text-[10px]">Pinned: <span class="text-[#10b981] font-bold">G1</span> & <span
+            class="text-[#a855f7] font-bold">G2</span> at top</span>
+        <div class="flex items-center gap-1">
+          <button onclick="setHeatmapFilter('popular')" id="btn-heat-pop"
+            class="px-1.5 py-0.5 rounded bg-white/15 text-white font-bold text-[10px] transition cursor-pointer">Top
+            Popular</button>
+          <button onclick="setHeatmapFilter('all')" id="btn-heat-all"
+            class="px-1.5 py-0.5 rounded bg-[#1e1e24] hover:bg-[#27272a] text-[#a1a1aa] text-[10px] transition cursor-pointer">All
+            114</button>
+        </div>
+      </div>
+
+      <!-- Condensed Heatmap Table -->
+      <div class="flex-1 min-h-0 overflow-y-auto custom-scroll">
+        <table class="w-full border-collapse text-left text-xs">
+          <thead class="sticky top-0 bg-[#141417] z-20 shadow-sm border-b border-[#27272a]">
+            <tr class="text-[10px] uppercase font-bold text-[#a1a1aa] tracking-wider">
+              <th class="py-1.5 px-2 cursor-pointer hover:text-white" onclick="sortHeatmap('genre')">Genre <span
+                  id="sortIcon-genre">↕</span></th>
+              <th class="py-1.5 px-1.5 text-center cursor-pointer hover:text-[#10b981]" onclick="sortHeatmap('energy')">
+                ⚡ Energy <span id="sortIcon-energy">↕</span></th>
+              <th class="py-1.5 px-1.5 text-center cursor-pointer hover:text-teal-400"
+                onclick="sortHeatmap('danceability')">💃 Dance <span id="sortIcon-danceability">↕</span></th>
+              <th class="py-1.5 px-1.5 text-center cursor-pointer hover:text-amber-400"
+                onclick="sortHeatmap('valence')">☀️ Mood <span id="sortIcon-valence">↕</span></th>
+              <th class="py-1.5 px-1.5 text-center cursor-pointer hover:text-cyan-400"
+                onclick="sortHeatmap('acousticness')">🎻 Acous <span id="sortIcon-acousticness">↕</span></th>
+            </tr>
+          </thead>
+          <tbody id="heatmapBody" class="divide-y divide-[#27272a]/50 font-mono text-[11px]">
+            <!-- Injected via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- JAVASCRIPT ENGINE -->
+  <script>
+    const GENRE_DATA = { "acoustic": { "genre": "acoustic", "popularity": 42.5, "energy": 0.435, "danceability": 0.55, "valence": 0.424, "acousticness": 0.567, "speechiness": 0.043, "liveness": 0.153, "instrumentalness": 0.038, "tempo": 119.0, "duration_s": 214.9, "count": 1000 }, "afrobeat": { "genre": "afrobeat", "popularity": 24.4, "energy": 0.703, "danceability": 0.669, "valence": 0.698, "acousticness": 0.271, "speechiness": 0.087, "liveness": 0.185, "instrumentalness": 0.253, "tempo": 119.2, "duration_s": 248.4, "count": 999 }, "alt-rock": { "genre": "alt-rock", "popularity": 33.9, "energy": 0.754, "danceability": 0.535, "valence": 0.518, "acousticness": 0.122, "speechiness": 0.055, "liveness": 0.21, "instrumentalness": 0.054, "tempo": 124.7, "duration_s": 235.4, "count": 999 }, "alternative": { "genre": "alternative", "popularity": 24.4, "energy": 0.72, "danceability": 0.56, "valence": 0.495, "acousticness": 0.148, "speechiness": 0.07, "liveness": 0.201, "instrumentalness": 0.038, "tempo": 122.2, "duration_s": 222.0, "count": 999 }, "ambient": { "genre": "ambient", "popularity": 44.2, "energy": 0.237, "danceability": 0.368, "valence": 0.167, "acousticness": 0.777, "speechiness": 0.042, "liveness": 0.129, "instrumentalness": 0.676, "tempo": 111.2, "duration_s": 237.3, "count": 999 }, "anime": { "genre": "anime", "popularity": 48.8, "energy": 0.674, "danceability": 0.538, "valence": 0.435, "acousticness": 0.268, "speechiness": 0.087, "liveness": 0.197, "instrumentalness": 0.263, "tempo": 123.5, "duration_s": 210.2, "count": 999 }, "black-metal": { "genre": "black-metal", "popularity": 22.5, "energy": 0.875, "danceability": 0.297, "valence": 0.192, "acousticness": 0.027, "speechiness": 0.087, "liveness": 0.241, "instrumentalness": 0.442, "tempo": 128.6, "duration_s": 311.0, "count": 997 }, "bluegrass": { "genre": "bluegrass", "popularity": 25.7, "energy": 0.53, "danceability": 0.535, "valence": 0.635, "acousticness": 0.557, "speechiness": 0.039, "liveness": 0.226, "instrumentalness": 0.137, "tempo": 126.6, "duration_s": 221.6, "count": 998 }, "blues": { "genre": "blues", "popularity": 31.2, "energy": 0.582, "danceability": 0.568, "valence": 0.603, "acousticness": 0.398, "speechiness": 0.064, "liveness": 0.192, "instrumentalness": 0.034, "tempo": 116.6, "duration_s": 222.8, "count": 998 }, "brazil": { "genre": "brazil", "popularity": 44.7, "energy": 0.621, "danceability": 0.563, "valence": 0.47, "acousticness": 0.332, "speechiness": 0.096, "liveness": 0.298, "instrumentalness": 0.013, "tempo": 122.0, "duration_s": 273.8, "count": 998 }, "breakbeat": { "genre": "breakbeat", "popularity": 20.1, "energy": 0.854, "danceability": 0.646, "valence": 0.475, "acousticness": 0.031, "speechiness": 0.086, "liveness": 0.22, "instrumentalness": 0.395, "tempo": 133.0, "duration_s": 317.3, "count": 999 }, "british": { "genre": "british", "popularity": 43.8, "energy": 0.507, "danceability": 0.501, "valence": 0.44, "acousticness": 0.428, "speechiness": 0.05, "liveness": 0.174, "instrumentalness": 0.194, "tempo": 118.8, "duration_s": 221.5, "count": 1000 }, "cantopop": { "genre": "cantopop", "popularity": 34.8, "energy": 0.462, "danceability": 0.548, "valence": 0.393, "acousticness": 0.536, "speechiness": 0.039, "liveness": 0.192, "instrumentalness": 0.013, "tempo": 124.3, "duration_s": 229.2, "count": 999 }, "chicago-house": { "genre": "chicago-house", "popularity": 12.3, "energy": 0.733, "danceability": 0.766, "valence": 0.587, "acousticness": 0.035, "speechiness": 0.074, "liveness": 0.138, "instrumentalness": 0.484, "tempo": 123.9, "duration_s": 366.9, "count": 998 }, "children": { "genre": "children", "popularity": 35.1, "energy": 0.494, "danceability": 0.716, "valence": 0.694, "acousticness": 0.498, "speechiness": 0.092, "liveness": 0.182, "instrumentalness": 0.061, "tempo": 123.4, "duration_s": 139.0, "count": 998 }, "chill": { "genre": "chill", "popularity": 53.7, "energy": 0.426, "danceability": 0.664, "valence": 0.404, "acousticness": 0.535, "speechiness": 0.102, "liveness": 0.168, "instrumentalness": 0.178, "tempo": 115.5, "duration_s": 169.0, "count": 999 }, "classical": { "genre": "classical", "popularity": 13.5, "energy": 0.195, "danceability": 0.382, "valence": 0.378, "acousticness": 0.916, "speechiness": 0.051, "liveness": 0.166, "instrumentalness": 0.608, "tempo": 108.0, "duration_s": 237.6, "count": 933 }, "club": { "genre": "club", "popularity": 33.4, "energy": 0.723, "danceability": 0.604, "valence": 0.368, "acousticness": 0.16, "speechiness": 0.094, "liveness": 0.2, "instrumentalness": 0.349, "tempo": 123.3, "duration_s": 206.3, "count": 995 }, "comedy": { "genre": "comedy", "popularity": 24.6, "energy": 0.7, "danceability": 0.577, "valence": 0.455, "acousticness": 0.726, "speechiness": 0.756, "liveness": 0.662, "instrumentalness": 0.0, "tempo": 100.9, "duration_s": 225.6, "count": 996 }, "country": { "genre": "country", "popularity": 17.0, "energy": 0.597, "danceability": 0.555, "valence": 0.522, "acousticness": 0.321, "speechiness": 0.042, "liveness": 0.177, "instrumentalness": 0.006, "tempo": 124.0, "duration_s": 206.0, "count": 1000 }, "dance": { "genre": "dance", "popularity": 23.4, "energy": 0.71, "danceability": 0.688, "valence": 0.552, "acousticness": 0.131, "speechiness": 0.088, "liveness": 0.168, "instrumentalness": 0.009, "tempo": 120.4, "duration_s": 197.6, "count": 965 }, "dancehall": { "genre": "dancehall", "popularity": 33.5, "energy": 0.685, "danceability": 0.734, "valence": 0.629, "acousticness": 0.216, "speechiness": 0.187, "liveness": 0.157, "instrumentalness": 0.007, "tempo": 112.9, "duration_s": 197.5, "count": 999 }, "death-metal": { "genre": "death-metal", "popularity": 32.2, "energy": 0.932, "danceability": 0.368, "valence": 0.248, "acousticness": 0.007, "speechiness": 0.111, "liveness": 0.243, "instrumentalness": 0.276, "tempo": 123.8, "duration_s": 247.5, "count": 999 }, "deep-house": { "genre": "deep-house", "popularity": 44.8, "energy": 0.742, "danceability": 0.71, "valence": 0.448, "acousticness": 0.101, "speechiness": 0.06, "liveness": 0.171, "instrumentalness": 0.237, "tempo": 120.9, "duration_s": 219.4, "count": 998 }, "detroit-techno": { "genre": "detroit-techno", "popularity": 11.2, "energy": 0.71, "danceability": 0.722, "valence": 0.469, "acousticness": 0.066, "speechiness": 0.073, "liveness": 0.155, "instrumentalness": 0.699, "tempo": 126.6, "duration_s": 372.0, "count": 998 }, "disco": { "genre": "disco", "popularity": 33.5, "energy": 0.738, "danceability": 0.677, "valence": 0.671, "acousticness": 0.166, "speechiness": 0.059, "liveness": 0.195, "instrumentalness": 0.081, "tempo": 122.0, "duration_s": 245.9, "count": 1000 }, "disney": { "genre": "disney", "popularity": 27.5, "energy": 0.303, "danceability": 0.463, "valence": 0.369, "acousticness": 0.743, "speechiness": 0.075, "liveness": 0.169, "instrumentalness": 0.383, "tempo": 112.0, "duration_s": 156.2, "count": 999 }, "drum-and-bass": { "genre": "drum-and-bass", "popularity": 26.6, "energy": 0.876, "danceability": 0.536, "valence": 0.322, "acousticness": 0.026, "speechiness": 0.092, "liveness": 0.22, "instrumentalness": 0.372, "tempo": 155.3, "duration_s": 278.9, "count": 996 }, "dub": { "genre": "dub", "popularity": 40.1, "energy": 0.715, "danceability": 0.576, "valence": 0.387, "acousticness": 0.122, "speechiness": 0.097, "liveness": 0.189, "instrumentalness": 0.089, "tempo": 129.5, "duration_s": 231.8, "count": 999 }, "dubstep": { "genre": "dubstep", "popularity": 42.3, "energy": 0.759, "danceability": 0.518, "valence": 0.272, "acousticness": 0.114, "speechiness": 0.09, "liveness": 0.2, "instrumentalness": 0.092, "tempo": 133.7, "duration_s": 226.8, "count": 999 }, "edm": { "genre": "edm", "popularity": 35.1, "energy": 0.756, "danceability": 0.648, "valence": 0.465, "acousticness": 0.115, "speechiness": 0.07, "liveness": 0.192, "instrumentalness": 0.04, "tempo": 122.1, "duration_s": 193.0, "count": 993 }, "electro": { "genre": "electro", "popularity": 36.1, "energy": 0.665, "danceability": 0.652, "valence": 0.467, "acousticness": 0.228, "speechiness": 0.079, "liveness": 0.185, "instrumentalness": 0.038, "tempo": 120.9, "duration_s": 194.0, "count": 998 }, "electronic": { "genre": "electronic", "popularity": 44.3, "energy": 0.695, "danceability": 0.653, "valence": 0.392, "acousticness": 0.177, "speechiness": 0.082, "liveness": 0.191, "instrumentalness": 0.249, "tempo": 122.9, "duration_s": 233.0, "count": 1000 }, "emo": { "genre": "emo", "popularity": 48.1, "energy": 0.67, "danceability": 0.599, "valence": 0.441, "acousticness": 0.195, "speechiness": 0.109, "liveness": 0.184, "instrumentalness": 0.03, "tempo": 127.0, "duration_s": 189.7, "count": 1000 }, "folk": { "genre": "folk", "popularity": 38.0, "energy": 0.546, "danceability": 0.559, "valence": 0.49, "acousticness": 0.476, "speechiness": 0.059, "liveness": 0.176, "instrumentalness": 0.038, "tempo": 118.5, "duration_s": 264.1, "count": 999 }, "forro": { "genre": "forro", "popularity": 41.8, "energy": 0.79, "danceability": 0.65, "valence": 0.76, "acousticness": 0.397, "speechiness": 0.057, "liveness": 0.295, "instrumentalness": 0.001, "tempo": 140.4, "duration_s": 190.7, "count": 998 }, "french": { "genre": "french", "popularity": 41.1, "energy": 0.595, "danceability": 0.652, "valence": 0.43, "acousticness": 0.35, "speechiness": 0.127, "liveness": 0.174, "instrumentalness": 0.159, "tempo": 117.8, "duration_s": 207.6, "count": 999 }, "funk": { "genre": "funk", "popularity": 32.3, "energy": 0.633, "danceability": 0.678, "valence": 0.6, "acousticness": 0.3, "speechiness": 0.152, "liveness": 0.181, "instrumentalness": 0.008, "tempo": 117.8, "duration_s": 212.8, "count": 1000 }, "garage": { "genre": "garage", "popularity": 40.9, "energy": 0.744, "danceability": 0.484, "valence": 0.518, "acousticness": 0.168, "speechiness": 0.066, "liveness": 0.213, "instrumentalness": 0.19, "tempo": 127.0, "duration_s": 199.8, "count": 1000 }, "german": { "genre": "german", "popularity": 27.2, "energy": 0.537, "danceability": 0.53, "valence": 0.385, "acousticness": 0.38, "speechiness": 0.098, "liveness": 0.196, "instrumentalness": 0.28, "tempo": 117.5, "duration_s": 213.1, "count": 963 }, "gospel": { "genre": "gospel", "popularity": 41.6, "energy": 0.576, "danceability": 0.473, "valence": 0.321, "acousticness": 0.377, "speechiness": 0.041, "liveness": 0.298, "instrumentalness": 0.003, "tempo": 125.7, "duration_s": 313.2, "count": 999 }, "goth": { "genre": "goth", "popularity": 28.9, "energy": 0.741, "danceability": 0.479, "valence": 0.443, "acousticness": 0.164, "speechiness": 0.073, "liveness": 0.23, "instrumentalness": 0.12, "tempo": 124.3, "duration_s": 253.4, "count": 999 }, "grindcore": { "genre": "grindcore", "popularity": 14.6, "energy": 0.924, "danceability": 0.272, "valence": 0.216, "acousticness": 0.009, "speechiness": 0.138, "liveness": 0.281, "instrumentalness": 0.538, "tempo": 119.3, "duration_s": 133.8, "count": 998 }, "groove": { "genre": "groove", "popularity": 37.8, "energy": 0.764, "danceability": 0.584, "valence": 0.427, "acousticness": 0.132, "speechiness": 0.071, "liveness": 0.231, "instrumentalness": 0.146, "tempo": 123.7, "duration_s": 251.9, "count": 998 }, "grunge": { "genre": "grunge", "popularity": 49.6, "energy": 0.803, "danceability": 0.457, "valence": 0.4, "acousticness": 0.054, "speechiness": 0.061, "liveness": 0.222, "instrumentalness": 0.037, "tempo": 129.3, "duration_s": 235.6, "count": 999 }, "guitar": { "genre": "guitar", "popularity": 29.5, "energy": 0.325, "danceability": 0.54, "valence": 0.433, "acousticness": 0.773, "speechiness": 0.051, "liveness": 0.15, "instrumentalness": 0.516, "tempo": 112.0, "duration_s": 212.5, "count": 999 }, "happy": { "genre": "happy", "popularity": 21.7, "energy": 0.911, "danceability": 0.553, "valence": 0.328, "acousticness": 0.057, "speechiness": 0.12, "liveness": 0.284, "instrumentalness": 0.264, "tempo": 152.9, "duration_s": 242.0, "count": 999 }, "hard-rock": { "genre": "hard-rock", "popularity": 42.7, "energy": 0.795, "danceability": 0.482, "valence": 0.514, "acousticness": 0.09, "speechiness": 0.066, "liveness": 0.221, "instrumentalness": 0.049, "tempo": 125.4, "duration_s": 251.3, "count": 998 }, "hardcore": { "genre": "hardcore", "popularity": 36.1, "energy": 0.842, "danceability": 0.547, "valence": 0.496, "acousticness": 0.065, "speechiness": 0.149, "liveness": 0.235, "instrumentalness": 0.068, "tempo": 125.3, "duration_s": 209.5, "count": 999 }, "hardstyle": { "genre": "hardstyle", "popularity": 26.6, "energy": 0.901, "danceability": 0.539, "valence": 0.312, "acousticness": 0.051, "speechiness": 0.122, "liveness": 0.257, "instrumentalness": 0.142, "tempo": 146.9, "duration_s": 225.3, "count": 998 }, "heavy-metal": { "genre": "heavy-metal", "popularity": 26.2, "energy": 0.874, "danceability": 0.428, "valence": 0.388, "acousticness": 0.015, "speechiness": 0.075, "liveness": 0.28, "instrumentalness": 0.082, "tempo": 126.6, "duration_s": 252.0, "count": 998 }, "hip-hop": { "genre": "hip-hop", "popularity": 38.1, "energy": 0.682, "danceability": 0.736, "valence": 0.55, "acousticness": 0.195, "speechiness": 0.13, "liveness": 0.192, "instrumentalness": 0.011, "tempo": 116.6, "duration_s": 206.8, "count": 991 }, "honky-tonk": { "genre": "honky-tonk", "popularity": 16.4, "energy": 0.368, "danceability": 0.572, "valence": 0.633, "acousticness": 0.711, "speechiness": 0.037, "liveness": 0.191, "instrumentalness": 0.058, "tempo": 116.6, "duration_s": 162.2, "count": 981 }, "house": { "genre": "house", "popularity": 34.2, "energy": 0.755, "danceability": 0.668, "valence": 0.494, "acousticness": 0.109, "speechiness": 0.069, "liveness": 0.188, "instrumentalness": 0.038, "tempo": 121.1, "duration_s": 190.8, "count": 999 }, "idm": { "genre": "idm", "popularity": 15.8, "energy": 0.555, "danceability": 0.528, "valence": 0.303, "acousticness": 0.377, "speechiness": 0.075, "liveness": 0.168, "instrumentalness": 0.675, "tempo": 123.3, "duration_s": 267.5, "count": 998 }, "indian": { "genre": "indian", "popularity": 49.5, "energy": 0.567, "danceability": 0.592, "valence": 0.463, "acousticness": 0.485, "speechiness": 0.072, "liveness": 0.173, "instrumentalness": 0.039, "tempo": 116.1, "duration_s": 245.5, "count": 999 }, "indie": { "genre": "indie", "popularity": 38.9, "energy": 0.556, "danceability": 0.587, "valence": 0.468, "acousticness": 0.38, "speechiness": 0.063, "liveness": 0.161, "instrumentalness": 0.053, "tempo": 119.0, "duration_s": 208.8, "count": 997 }, "indie-pop": { "genre": "indie-pop", "popularity": 40.7, "energy": 0.561, "danceability": 0.604, "valence": 0.461, "acousticness": 0.372, "speechiness": 0.066, "liveness": 0.167, "instrumentalness": 0.042, "tempo": 120.2, "duration_s": 205.6, "count": 1000 }, "industrial": { "genre": "industrial", "popularity": 31.0, "energy": 0.862, "danceability": 0.53, "valence": 0.425, "acousticness": 0.037, "speechiness": 0.087, "liveness": 0.233, "instrumentalness": 0.192, "tempo": 126.8, "duration_s": 254.6, "count": 1000 }, "iranian": { "genre": "iranian", "popularity": 2.2, "energy": 0.544, "danceability": 0.3, "valence": 0.153, "acousticness": 0.412, "speechiness": 0.091, "liveness": 0.192, "instrumentalness": 0.59, "tempo": 114.6, "duration_s": 319.6, "count": 988 }, "j-dance": { "genre": "j-dance", "popularity": 26.7, "energy": 0.703, "danceability": 0.68, "valence": 0.564, "acousticness": 0.231, "speechiness": 0.22, "liveness": 0.184, "instrumentalness": 0.031, "tempo": 114.9, "duration_s": 193.7, "count": 993 }, "j-idol": { "genre": "j-idol", "popularity": 24.7, "energy": 0.869, "danceability": 0.549, "valence": 0.578, "acousticness": 0.152, "speechiness": 0.07, "liveness": 0.229, "instrumentalness": 0.037, "tempo": 136.1, "duration_s": 256.1, "count": 999 }, "j-pop": { "genre": "j-pop", "popularity": 41.2, "energy": 0.681, "danceability": 0.552, "valence": 0.542, "acousticness": 0.281, "speechiness": 0.059, "liveness": 0.199, "instrumentalness": 0.012, "tempo": 124.7, "duration_s": 236.5, "count": 998 }, "j-rock": { "genre": "j-rock", "popularity": 40.7, "energy": 0.761, "danceability": 0.509, "valence": 0.538, "acousticness": 0.169, "speechiness": 0.064, "liveness": 0.224, "instrumentalness": 0.024, "tempo": 128.5, "duration_s": 245.0, "count": 1000 }, "jazz": { "genre": "jazz", "popularity": 13.6, "energy": 0.353, "danceability": 0.51, "valence": 0.49, "acousticness": 0.716, "speechiness": 0.055, "liveness": 0.17, "instrumentalness": 0.079, "tempo": 112.7, "duration_s": 190.3, "count": 999 }, "k-pop": { "genre": "k-pop", "popularity": 57.0, "energy": 0.676, "danceability": 0.648, "valence": 0.556, "acousticness": 0.292, "speechiness": 0.088, "liveness": 0.176, "instrumentalness": 0.01, "tempo": 119.2, "duration_s": 251.7, "count": 998 }, "kids": { "genre": "kids", "popularity": 14.9, "energy": 0.614, "danceability": 0.779, "valence": 0.682, "acousticness": 0.239, "speechiness": 0.153, "liveness": 0.172, "instrumentalness": 0.02, "tempo": 121.8, "duration_s": 156.9, "count": 991 }, "latin": { "genre": "latin", "popularity": 8.4, "energy": 0.727, "danceability": 0.721, "valence": 0.632, "acousticness": 0.184, "speechiness": 0.093, "liveness": 0.175, "instrumentalness": 0.009, "tempo": 119.8, "duration_s": 213.9, "count": 990 }, "latino": { "genre": "latino", "popularity": 25.8, "energy": 0.731, "danceability": 0.757, "valence": 0.629, "acousticness": 0.173, "speechiness": 0.115, "liveness": 0.172, "instrumentalness": 0.008, "tempo": 119.4, "duration_s": 209.7, "count": 993 }, "malay": { "genre": "malay", "popularity": 30.4, "energy": 0.578, "danceability": 0.629, "valence": 0.501, "acousticness": 0.404, "speechiness": 0.081, "liveness": 0.173, "instrumentalness": 0.009, "tempo": 119.3, "duration_s": 254.7, "count": 999 }, "mandopop": { "genre": "mandopop", "popularity": 45.0, "energy": 0.498, "danceability": 0.546, "valence": 0.35, "acousticness": 0.48, "speechiness": 0.04, "liveness": 0.159, "instrumentalness": 0.004, "tempo": 123.5, "duration_s": 251.6, "count": 1000 }, "metal": { "genre": "metal", "popularity": 43.7, "energy": 0.84, "danceability": 0.464, "valence": 0.418, "acousticness": 0.037, "speechiness": 0.07, "liveness": 0.205, "instrumentalness": 0.065, "tempo": 127.9, "duration_s": 256.5, "count": 998 }, "metalcore": { "genre": "metalcore", "popularity": 43.5, "energy": 0.914, "danceability": 0.424, "valence": 0.315, "acousticness": 0.01, "speechiness": 0.11, "liveness": 0.258, "instrumentalness": 0.046, "tempo": 130.6, "duration_s": 229.0, "count": 1000 }, "minimal-techno": { "genre": "minimal-techno", "popularity": 34.0, "energy": 0.68, "danceability": 0.729, "valence": 0.283, "acousticness": 0.071, "speechiness": 0.063, "liveness": 0.135, "instrumentalness": 0.745, "tempo": 124.8, "duration_s": 369.3, "count": 998 }, "mpb": { "genre": "mpb", "popularity": 40.8, "energy": 0.58, "danceability": 0.574, "valence": 0.556, "acousticness": 0.421, "speechiness": 0.057, "liveness": 0.34, "instrumentalness": 0.016, "tempo": 120.2, "duration_s": 229.2, "count": 1000 }, "new-age": { "genre": "new-age", "popularity": 29.1, "energy": 0.214, "danceability": 0.348, "valence": 0.183, "acousticness": 0.824, "speechiness": 0.046, "liveness": 0.199, "instrumentalness": 0.715, "tempo": 107.9, "duration_s": 299.0, "count": 994 }, "opera": { "genre": "opera", "popularity": 24.6, "energy": 0.316, "danceability": 0.313, "valence": 0.215, "acousticness": 0.796, "speechiness": 0.046, "liveness": 0.22, "instrumentalness": 0.164, "tempo": 105.6, "duration_s": 233.3, "count": 992 }, "pagode": { "genre": "pagode", "popularity": 44.3, "energy": 0.712, "danceability": 0.578, "valence": 0.688, "acousticness": 0.538, "speechiness": 0.063, "liveness": 0.52, "instrumentalness": 0.001, "tempo": 126.9, "duration_s": 228.3, "count": 1000 }, "party": { "genre": "party", "popularity": 21.0, "energy": 0.871, "danceability": 0.667, "valence": 0.681, "acousticness": 0.092, "speechiness": 0.087, "liveness": 0.288, "instrumentalness": 0.002, "tempo": 131.3, "duration_s": 201.1, "count": 994 }, "piano": { "genre": "piano", "popularity": 45.3, "energy": 0.321, "danceability": 0.455, "valence": 0.314, "acousticness": 0.704, "speechiness": 0.047, "liveness": 0.145, "instrumentalness": 0.516, "tempo": 118.1, "duration_s": 203.9, "count": 998 }, "pop": { "genre": "pop", "popularity": 47.9, "energy": 0.606, "danceability": 0.63, "valence": 0.507, "acousticness": 0.346, "speechiness": 0.08, "liveness": 0.158, "instrumentalness": 0.009, "tempo": 120.9, "duration_s": 220.7, "count": 993 }, "pop-film": { "genre": "pop-film", "popularity": 59.3, "energy": 0.604, "danceability": 0.597, "valence": 0.529, "acousticness": 0.441, "speechiness": 0.064, "liveness": 0.166, "instrumentalness": 0.008, "tempo": 117.3, "duration_s": 279.6, "count": 999 }, "power-pop": { "genre": "power-pop", "popularity": 26.9, "energy": 0.802, "danceability": 0.474, "valence": 0.615, "acousticness": 0.086, "speechiness": 0.058, "liveness": 0.222, "instrumentalness": 0.064, "tempo": 134.6, "duration_s": 185.7, "count": 996 }, "progressive-house": { "genre": "progressive-house", "popularity": 46.7, "energy": 0.813, "danceability": 0.624, "valence": 0.365, "acousticness": 0.061, "speechiness": 0.068, "liveness": 0.209, "instrumentalness": 0.201, "tempo": 125.1, "duration_s": 206.9, "count": 999 }, "psych-rock": { "genre": "psych-rock", "popularity": 42.9, "energy": 0.562, "danceability": 0.502, "valence": 0.564, "acousticness": 0.315, "speechiness": 0.047, "liveness": 0.203, "instrumentalness": 0.092, "tempo": 121.5, "duration_s": 227.2, "count": 996 }, "punk": { "genre": "punk", "popularity": 38.3, "energy": 0.81, "danceability": 0.5, "valence": 0.556, "acousticness": 0.089, "speechiness": 0.064, "liveness": 0.216, "instrumentalness": 0.039, "tempo": 133.6, "duration_s": 216.1, "count": 999 }, "punk-rock": { "genre": "punk-rock", "popularity": 38.2, "energy": 0.81, "danceability": 0.507, "valence": 0.567, "acousticness": 0.083, "speechiness": 0.064, "liveness": 0.237, "instrumentalness": 0.032, "tempo": 132.2, "duration_s": 216.5, "count": 1000 }, "r-n-b": { "genre": "r-n-b", "popularity": 36.7, "energy": 0.638, "danceability": 0.614, "valence": 0.633, "acousticness": 0.371, "speechiness": 0.089, "liveness": 0.262, "instrumentalness": 0.01, "tempo": 124.0, "duration_s": 218.6, "count": 1000 }, "reggae": { "genre": "reggae", "popularity": 20.6, "energy": 0.726, "danceability": 0.745, "valence": 0.648, "acousticness": 0.176, "speechiness": 0.115, "liveness": 0.188, "instrumentalness": 0.003, "tempo": 119.9, "duration_s": 214.7, "count": 1000 }, "reggaeton": { "genre": "reggaeton", "popularity": 23.9, "energy": 0.739, "danceability": 0.758, "valence": 0.643, "acousticness": 0.165, "speechiness": 0.121, "liveness": 0.17, "instrumentalness": 0.003, "tempo": 118.9, "duration_s": 213.2, "count": 1000 }, "rock": { "genre": "rock", "popularity": 19.0, "energy": 0.679, "danceability": 0.544, "valence": 0.539, "acousticness": 0.209, "speechiness": 0.05, "liveness": 0.172, "instrumentalness": 0.021, "tempo": 126.3, "duration_s": 219.7, "count": 1000 }, "rock-n-roll": { "genre": "rock-n-roll", "popularity": 34.4, "energy": 0.527, "danceability": 0.55, "valence": 0.67, "acousticness": 0.553, "speechiness": 0.051, "liveness": 0.227, "instrumentalness": 0.014, "tempo": 120.4, "duration_s": 173.7, "count": 1000 }, "rockabilly": { "genre": "rockabilly", "popularity": 31.5, "energy": 0.659, "danceability": 0.561, "valence": 0.727, "acousticness": 0.447, "speechiness": 0.06, "liveness": 0.229, "instrumentalness": 0.025, "tempo": 123.7, "duration_s": 172.5, "count": 999 }, "romance": { "genre": "romance", "popularity": 3.5, "energy": 0.299, "danceability": 0.432, "valence": 0.395, "acousticness": 0.864, "speechiness": 0.064, "liveness": 0.212, "instrumentalness": 0.053, "tempo": 109.8, "duration_s": 201.9, "count": 904 }, "sad": { "genre": "sad", "popularity": 52.4, "energy": 0.462, "danceability": 0.692, "valence": 0.422, "acousticness": 0.474, "speechiness": 0.13, "liveness": 0.172, "instrumentalness": 0.106, "tempo": 119.1, "duration_s": 153.8, "count": 1000 }, "salsa": { "genre": "salsa", "popularity": 28.1, "energy": 0.724, "danceability": 0.668, "valence": 0.814, "acousticness": 0.469, "speechiness": 0.056, "liveness": 0.183, "instrumentalness": 0.013, "tempo": 119.8, "duration_s": 276.4, "count": 998 }, "samba": { "genre": "samba", "popularity": 38.8, "energy": 0.673, "danceability": 0.575, "valence": 0.693, "acousticness": 0.49, "speechiness": 0.084, "liveness": 0.443, "instrumentalness": 0.007, "tempo": 118.1, "duration_s": 226.5, "count": 1000 }, "sertanejo": { "genre": "sertanejo", "popularity": 47.9, "energy": 0.71, "danceability": 0.592, "valence": 0.619, "acousticness": 0.437, "speechiness": 0.065, "liveness": 0.474, "instrumentalness": 0.0, "tempo": 127.1, "duration_s": 204.6, "count": 1000 }, "show-tunes": { "genre": "show-tunes", "popularity": 31.3, "energy": 0.399, "danceability": 0.464, "valence": 0.379, "acousticness": 0.637, "speechiness": 0.108, "liveness": 0.216, "instrumentalness": 0.038, "tempo": 114.4, "duration_s": 206.6, "count": 999 }, "singer-songwriter": { "genre": "singer-songwriter", "popularity": 37.8, "energy": 0.434, "danceability": 0.562, "valence": 0.414, "acousticness": 0.553, "speechiness": 0.052, "liveness": 0.15, "instrumentalness": 0.028, "tempo": 119.7, "duration_s": 217.5, "count": 1000 }, "ska": { "genre": "ska", "popularity": 35.1, "energy": 0.793, "danceability": 0.581, "valence": 0.697, "acousticness": 0.122, "speechiness": 0.072, "liveness": 0.271, "instrumentalness": 0.03, "tempo": 128.3, "duration_s": 221.6, "count": 1000 }, "sleep": { "genre": "sleep", "popularity": 35.1, "energy": 0.342, "danceability": 0.168, "valence": 0.058, "acousticness": 0.657, "speechiness": 0.057, "liveness": 0.358, "instrumentalness": 0.724, "tempo": 84.6, "duration_s": 184.1, "count": 1000 }, "songwriter": { "genre": "songwriter", "popularity": 37.8, "energy": 0.434, "danceability": 0.562, "valence": 0.414, "acousticness": 0.553, "speechiness": 0.052, "liveness": 0.15, "instrumentalness": 0.028, "tempo": 119.7, "duration_s": 217.5, "count": 1000 }, "soul": { "genre": "soul", "popularity": 19.8, "energy": 0.534, "danceability": 0.6, "valence": 0.523, "acousticness": 0.402, "speechiness": 0.06, "liveness": 0.182, "instrumentalness": 0.014, "tempo": 114.6, "duration_s": 199.8, "count": 999 }, "spanish": { "genre": "spanish", "popularity": 37.9, "energy": 0.708, "danceability": 0.604, "valence": 0.548, "acousticness": 0.269, "speechiness": 0.087, "liveness": 0.224, "instrumentalness": 0.017, "tempo": 122.8, "duration_s": 231.7, "count": 1000 }, "study": { "genre": "study", "popularity": 26.1, "energy": 0.411, "danceability": 0.685, "valence": 0.402, "acousticness": 0.531, "speechiness": 0.1, "liveness": 0.161, "instrumentalness": 0.79, "tempo": 111.8, "duration_s": 141.5, "count": 998 }, "swedish": { "genre": "swedish", "popularity": 37.2, "energy": 0.622, "danceability": 0.59, "valence": 0.533, "acousticness": 0.324, "speechiness": 0.065, "liveness": 0.19, "instrumentalness": 0.022, "tempo": 121.1, "duration_s": 209.2, "count": 1000 }, "synth-pop": { "genre": "synth-pop", "popularity": 36.6, "energy": 0.713, "danceability": 0.621, "valence": 0.586, "acousticness": 0.152, "speechiness": 0.048, "liveness": 0.184, "instrumentalness": 0.082, "tempo": 122.8, "duration_s": 244.8, "count": 1000 }, "tango": { "genre": "tango", "popularity": 19.9, "energy": 0.373, "danceability": 0.538, "valence": 0.584, "acousticness": 0.846, "speechiness": 0.08, "liveness": 0.23, "instrumentalness": 0.14, "tempo": 114.6, "duration_s": 182.9, "count": 1000 }, "techno": { "genre": "techno", "popularity": 39.0, "energy": 0.746, "danceability": 0.684, "valence": 0.322, "acousticness": 0.081, "speechiness": 0.064, "liveness": 0.159, "instrumentalness": 0.54, "tempo": 128.3, "duration_s": 312.3, "count": 1000 }, "trance": { "genre": "trance", "popularity": 37.6, "energy": 0.845, "danceability": 0.583, "valence": 0.277, "acousticness": 0.036, "speechiness": 0.08, "liveness": 0.234, "instrumentalness": 0.423, "tempo": 133.3, "duration_s": 268.8, "count": 999 }, "trip-hop": { "genre": "trip-hop", "popularity": 34.5, "energy": 0.622, "danceability": 0.635, "valence": 0.478, "acousticness": 0.226, "speechiness": 0.076, "liveness": 0.19, "instrumentalness": 0.384, "tempo": 118.8, "duration_s": 275.0, "count": 997 }, "turkish": { "genre": "turkish", "popularity": 40.7, "energy": 0.61, "danceability": 0.616, "valence": 0.462, "acousticness": 0.321, "speechiness": 0.105, "liveness": 0.181, "instrumentalness": 0.036, "tempo": 120.4, "duration_s": 219.4, "count": 999 }, "world-music": { "genre": "world-music", "popularity": 41.9, "energy": 0.533, "danceability": 0.414, "valence": 0.25, "acousticness": 0.3, "speechiness": 0.042, "liveness": 0.25, "instrumentalness": 0.092, "tempo": 121.4, "duration_s": 297.2, "count": 999 } };
+    const genresList = Object.keys(GENRE_DATA).sort();
+
+    let selectedGenre1 = 'k-pop';
+    let selectedGenre2 = 'grunge';
+    let barViewMode = 10;
+    let heatmapFilterMode = 'popular';
+    let heatmapSortKey = 'popularity';
+    let heatmapSortAsc = false;
+
+    // Populate Dropdowns
+    const sel1 = document.getElementById('genreSelect1');
+    const sel2 = document.getElementById('genreSelect2');
+
+    genresList.forEach(g => {
+      const opt1 = document.createElement('option');
+      opt1.value = g;
+      opt1.textContent = g;
+      opt1.style.backgroundColor = '#141417';
+      opt1.style.color = '#ffffff';
+      if (g === selectedGenre1) opt1.selected = true;
+      sel1.appendChild(opt1);
+
+      const opt2 = document.createElement('option');
+      opt2.value = g;
+      opt2.textContent = g;
+      opt2.style.backgroundColor = '#141417';
+      opt2.style.color = '#ffffff';
+      if (g === selectedGenre2) opt2.selected = true;
+      sel2.appendChild(opt2);
+    });
+
+    sel1.addEventListener('change', (e) => {
+      selectedGenre1 = e.target.value;
+      updateDashboard();
+    });
+
+    sel2.addEventListener('change', (e) => {
+      selectedGenre2 = e.target.value;
+      updateDashboard();
+    });
+
+    function setGenres(g1, g2) {
+      selectedGenre1 = g1;
+      selectedGenre2 = g2;
+      sel1.value = g1;
+      sel2.value = g2;
+      updateDashboard();
+    }
+
+    function setBarView(mode) {
+      barViewMode = mode;
+      ['10', '25', 'all', 'bottom'].forEach(m => {
+        const btn = document.getElementById('btn-bar-' + m);
+        if (btn) {
+          if (m == mode) {
+            btn.className = 'px-2 py-0.5 rounded bg-white/15 font-bold text-white transition cursor-pointer';
+          } else {
+            btn.className = 'px-2 py-0.5 rounded bg-[#1e1e24] hover:bg-[#27272a] text-[#a1a1aa] transition cursor-pointer';
+          }
+        }
+      });
+      renderBarChart();
+    }
+
+    function setHeatmapFilter(mode) {
+      heatmapFilterMode = mode;
+      const btnPop = document.getElementById('btn-heat-pop');
+      const btnAll = document.getElementById('btn-heat-all');
+      if (mode === 'popular') {
+        btnPop.className = 'px-1.5 py-0.5 rounded bg-white/15 text-white font-bold text-[10px] transition cursor-pointer';
+        btnAll.className = 'px-1.5 py-0.5 rounded bg-[#1e1e24] hover:bg-[#27272a] text-[#a1a1aa] text-[10px] transition cursor-pointer';
+      } else {
+        btnPop.className = 'px-1.5 py-0.5 rounded bg-[#1e1e24] hover:bg-[#27272a] text-[#a1a1aa] text-[10px] transition cursor-pointer';
+        btnAll.className = 'px-1.5 py-0.5 rounded bg-white/15 text-white font-bold text-[10px] transition cursor-pointer';
+      }
+      renderHeatmap();
+    }
+
+    // ================= RADAR CHART =================
+    const radarFeatures = [
+      { key: 'energy', label: 'Energy' },
+      { key: 'danceability', label: 'Dance' },
+      { key: 'valence', label: 'Valence' },
+      { key: 'acousticness', label: 'Acoustic' },
+      { key: 'speechiness', label: 'Speech' },
+      { key: 'liveness', label: 'Liveness' }
+    ];
+
+    function renderRadarChart() {
+      const svg = document.getElementById('radarSvg');
+      const g1 = GENRE_DATA[selectedGenre1] || {};
+      const g2 = GENRE_DATA[selectedGenre2] || {};
+
+      document.getElementById('legendName1').textContent = selectedGenre1;
+      document.getElementById('legendName2').textContent = selectedGenre2;
+      document.getElementById('statG1Name').textContent = selectedGenre1;
+      document.getElementById('statG2Name').textContent = selectedGenre2;
+
+      const cx = 160, cy = 125, maxRadius = 90;
+      const numAxes = radarFeatures.length;
+      const angleStep = (Math.PI * 2) / numAxes;
+
+      let html = '';
+
+      // Grid rings
+      const rings = [0.25, 0.5, 0.75, 1.0];
+      rings.forEach(rFrac => {
+        const r = maxRadius * rFrac;
+        let points = [];
+        for (let i = 0; i < numAxes; i++) {
+          const angle = i * angleStep - Math.PI / 2;
+          points.push(`${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`);
+        }
+        html += `<polygon points="${points.join(' ')}" fill="none" stroke="#27272a" stroke-width="1" stroke-dasharray="${rFrac < 1 ? '2 2' : '0'}" />`;
+        html += `<text x="${cx + 3}" y="${cy - r + 9}" fill="#71717a" font-size="8" font-family="monospace">${rFrac}</text>`;
+      });
+
+      // Axes & labels
+      radarFeatures.forEach((feat, i) => {
+        const angle = i * angleStep - Math.PI / 2;
+        const x2 = cx + maxRadius * Math.cos(angle);
+        const y2 = cy + maxRadius * Math.sin(angle);
+        html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#27272a" stroke-width="1" />`;
+
+        const labelR = maxRadius + 18;
+        const lx = cx + labelR * Math.cos(angle);
+        const ly = cy + labelR * Math.sin(angle) + 3;
+        let anchor = 'middle';
+        if (Math.cos(angle) > 0.3) anchor = 'start';
+        else if (Math.cos(angle) < -0.3) anchor = 'end';
+
+        html += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#f4f4f5" font-size="10" font-weight="600">${feat.label}</text>`;
+      });
+
+      // Polygon G1 (Emerald)
+      let pts1 = [], markers1 = '';
+      radarFeatures.forEach((feat, i) => {
+        const angle = i * angleStep - Math.PI / 2;
+        const val = Math.min(1.0, Math.max(0, g1[feat.key] || 0));
+        const r = maxRadius * val;
+        const px = cx + r * Math.cos(angle);
+        const py = cy + r * Math.sin(angle);
+        pts1.push(`${px},${py}`);
+        markers1 += `<circle cx="${px}" cy="${py}" r="3.5" fill="#10b981" stroke="#ffffff" stroke-width="1.2" />`;
+      });
+      html += `<polygon points="${pts1.join(' ')}" fill="rgba(16, 185, 129, 0.28)" stroke="#10b981" stroke-width="2" />`;
+      html += markers1;
+
+      // Polygon G2 (Purple)
+      let pts2 = [], markers2 = '';
+      radarFeatures.forEach((feat, i) => {
+        const angle = i * angleStep - Math.PI / 2;
+        const val = Math.min(1.0, Math.max(0, g2[feat.key] || 0));
+        const r = maxRadius * val;
+        const px = cx + r * Math.cos(angle);
+        const py = cy + r * Math.sin(angle);
+        pts2.push(`${px},${py}`);
+        markers2 += `<circle cx="${px}" cy="${py}" r="3.5" fill="#a855f7" stroke="#ffffff" stroke-width="1.2" />`;
+      });
+      html += `<polygon points="${pts2.join(' ')}" fill="rgba(168, 85, 247, 0.28)" stroke="#a855f7" stroke-width="2" />`;
+      html += markers2;
+
+      svg.innerHTML = html;
+    }
+
+    // ================= STATS COMPARISON LIST =================
+    function renderStatsCard() {
+      const container = document.getElementById('metricsComparisonList');
+      const g1 = GENRE_DATA[selectedGenre1] || {};
+      const g2 = GENRE_DATA[selectedGenre2] || {};
+
+      const metrics = [
+        { label: 'Popularity', key: 'popularity', max: 100, unit: '' },
+        { label: 'Energy', key: 'energy', max: 1.0, unit: '' },
+        { label: 'Danceability', key: 'danceability', max: 1.0, unit: '' },
+        { label: 'Valence (Mood)', key: 'valence', max: 1.0, unit: '' },
+        { label: 'Acousticness', key: 'acousticness', max: 1.0, unit: '' },
+        { label: 'Tempo', key: 'tempo', max: 180, unit: ' bpm' }
+      ];
+
+      let html = '';
+      metrics.forEach(m => {
+        const v1 = g1[m.key] !== undefined ? g1[m.key] : 0;
+        const v2 = g2[m.key] !== undefined ? g2[m.key] : 0;
+        const p1 = Math.min(100, (v1 / m.max) * 100);
+        const p2 = Math.min(100, (v2 / m.max) * 100);
+
+        html += `
+          <div>
+            <div class="flex justify-between items-center text-[11px] leading-tight mb-0.5">
+              <span class="text-[#a1a1aa] font-medium">${m.label}</span>
+              <div class="font-mono font-semibold space-x-1.5">
+                <span class="text-[#10b981]">${v1}${m.unit}</span>
+                <span class="text-[#71717a] text-[10px]">vs</span>
+                <span class="text-[#a855f7]">${v2}${m.unit}</span>
+              </div>
+            </div>
+            <div class="h-1 rounded-full bg-[#1e1e24] overflow-hidden flex gap-0.5">
+              <div class="h-full bg-[#10b981] rounded-full transition-all duration-300" style="width: ${p1 / 2}%"></div>
+              <div class="h-full bg-[#a855f7] rounded-full transition-all duration-300" style="width: ${p2 / 2}%"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      // Audio Takeaway
+      const takeawayBox = document.getElementById('dnaTakeaway');
+      let t1 = [], t2 = [];
+      if (g1.energy > 0.65) t1.push('high-energy');
+      else if (g1.energy < 0.35) t1.push('acoustic/mellow');
+      if (g1.danceability > 0.65) t1.push('dance-heavy');
+      if (g1.acousticness > 0.6) t1.push('organic');
+
+      if (g2.energy > 0.65) t2.push('high-energy');
+      else if (g2.energy < 0.35) t2.push('acoustic/mellow');
+      if (g2.danceability > 0.65) t2.push('dance-heavy');
+      if (g2.acousticness > 0.6) t2.push('organic');
+
+      takeawayBox.innerHTML = `
+        <div><strong class="text-[#10b981] font-semibold">${selectedGenre1}</strong>: ${t1.join(', ') || 'balanced signature'}.</div>
+        <div class="mt-0.5"><strong class="text-[#a855f7] font-semibold">${selectedGenre2}</strong>: ${t2.join(', ') || 'balanced signature'}.</div>
+      `;
+    }
+
+    // ================= BAR CHART =================
+    function renderBarChart() {
+      const container = document.getElementById('barChartContainer');
+      const spotlight = document.getElementById('popularitySpotlight');
+      let sorted = genresList.map(g => GENRE_DATA[g]).sort((a, b) => b.popularity - a.popularity);
+
+      const maxPop = 65;
+      const g1Data = GENRE_DATA[selectedGenre1] || {};
+      const g2Data = GENRE_DATA[selectedGenre2] || {};
+      const g1Rank = sorted.findIndex(item => item.genre === selectedGenre1) + 1;
+      const g2Rank = sorted.findIndex(item => item.genre === selectedGenre2) + 1;
+
+      // Spotlight banner
+      spotlight.innerHTML = `
+        <div class="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-[#10b981]/15 border border-[#10b981]/40">
+          <div class="flex items-center gap-1.5 truncate">
+            <span class="px-1 py-0.2 rounded bg-[#10b981]/30 text-[#10b981] text-[9px] font-bold">G1</span>
+            <span class="font-bold text-[#10b981] truncate">${selectedGenre1}</span>
+          </div>
+          <div class="font-mono text-xs font-bold text-[#10b981] shrink-0">
+            ${g1Data.popularity || 0} <span class="text-[10px] text-[#a1a1aa] font-normal">(#${g1Rank} of 114)</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-[#a855f7]/15 border border-[#a855f7]/40">
+          <div class="flex items-center gap-1.5 truncate">
+            <span class="px-1 py-0.2 rounded bg-[#a855f7]/30 text-[#a855f7] text-[9px] font-bold">G2</span>
+            <span class="font-bold text-[#a855f7] truncate">${selectedGenre2}</span>
+          </div>
+          <div class="font-mono text-xs font-bold text-[#a855f7] shrink-0">
+            ${g2Data.popularity || 0} <span class="text-[10px] text-[#a1a1aa] font-normal">(#${g2Rank} of 114)</span>
+          </div>
+        </div>
+      `;
+
+      let displayed = [];
+      if (barViewMode === 10) displayed = sorted.slice(0, 10);
+      else if (barViewMode === 25) displayed = sorted.slice(0, 25);
+      else if (barViewMode === 'bottom') displayed = sorted.slice(-10).reverse();
+      else displayed = sorted;
+
+      let html = '';
+      displayed.forEach((item) => {
+        const rank = sorted.findIndex(x => x.genre === item.genre) + 1;
+        const isG1 = item.genre === selectedGenre1;
+        const isG2 = item.genre === selectedGenre2;
+        const pct = Math.min(100, (item.popularity / maxPop) * 100);
+
+        let barColor = 'bg-[#27272a]';
+        let rowClass = 'hover:bg-[#1a1a20]';
+        let textClass = 'text-white';
+
+        if (isG1) {
+          barColor = 'bg-[#10b981]';
+          rowClass = 'bg-[#10b981]/15 border border-[#10b981]/40 font-bold';
+          textClass = 'text-[#10b981]';
+        } else if (isG2) {
+          barColor = 'bg-[#a855f7]';
+          rowClass = 'bg-[#a855f7]/15 border border-[#a855f7]/40 font-bold';
+          textClass = 'text-[#a855f7]';
+        }
+
+        html += `
+          <div class="flex items-center gap-2 p-1 rounded-md transition text-xs ${rowClass}">
+            <span class="w-5 text-[10px] font-mono text-[#71717a] text-right shrink-0">#${rank}</span>
+            <span class="w-24 md:w-28 truncate text-[11px] ${textClass}" title="${item.genre}">${item.genre}</span>
+            <div class="flex-1 h-3.5 rounded bg-[#1c1c22] overflow-hidden flex items-center pr-1.5 relative border border-[#27272a]/40">
+              <div class="h-full ${barColor} rounded transition-all duration-300" style="width: ${pct}%"></div>
+              <span class="ml-1.5 text-[10px] font-mono font-semibold text-white">${item.popularity}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // ================= CONDENSED HEATMAP =================
+    function getHeatColor(val) {
+      // val 0.0 to 1.0
+      // 0.0: deep dark surface rgb(24, 24, 27)
+      // 0.5: deep teal rgb(13, 148, 136)
+      // 1.0: Spotify emerald rgb(16, 185, 129)
+      if (val < 0.5) {
+        const t = val / 0.5;
+        const r = Math.round(24 + (13 - 24) * t);
+        const g = Math.round(24 + (148 - 24) * t);
+        const b = Math.round(27 + (136 - 27) * t);
+        const bg = `rgb(${r}, ${g}, ${b})`;
+        const text = val < 0.25 ? '#71717a' : '#ffffff';
+        return { bg, text };
+      } else {
+        const t = (val - 0.5) / 0.5;
+        const r = Math.round(13 + (16 - 13) * t);
+        const g = Math.round(148 + (185 - 148) * t);
+        const b = Math.round(136 + (129 - 136) * t);
+        const bg = `rgb(${r}, ${g}, ${b})`;
+        const text = '#ffffff';
+        return { bg, text };
+      }
+    }
+
+    function sortHeatmap(key) {
+      if (heatmapSortKey === key) {
+        heatmapSortAsc = !heatmapSortAsc;
+      } else {
+        heatmapSortKey = key;
+        heatmapSortAsc = (key === 'genre');
+      }
+      ['genre', 'energy', 'danceability', 'valence', 'acousticness'].forEach(k => {
+        const icon = document.getElementById('sortIcon-' + k);
+        if (icon) {
+          icon.textContent = (heatmapSortKey === k) ? (heatmapSortAsc ? '▲' : '▼') : '↕';
+        }
+      });
+      renderHeatmap();
+    }
+
+    function renderHeatmap() {
+      const tbody = document.getElementById('heatmapBody');
+      let list = genresList.map(g => GENRE_DATA[g]);
+
+      // Sort
+      list.sort((a, b) => {
+        let va = a[heatmapSortKey];
+        let vb = b[heatmapSortKey];
+        if (typeof va === 'string') {
+          return heatmapSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        }
+        return heatmapSortAsc ? va - vb : vb - va;
+      });
+
+      let displayList = [];
+      const g1Obj = GENRE_DATA[selectedGenre1];
+      const g2Obj = GENRE_DATA[selectedGenre2];
+
+      const otherList = list.filter(item => item.genre !== selectedGenre1 && item.genre !== selectedGenre2);
+
+      if (heatmapFilterMode === 'popular') {
+        displayList = [
+          { ...g1Obj, isPinned: true, tag: 'G1' },
+          ...(selectedGenre1 !== selectedGenre2 ? [{ ...g2Obj, isPinned: true, tag: 'G2' }] : []),
+          ...otherList.slice(0, 16)
+        ];
+      } else {
+        displayList = [
+          { ...g1Obj, isPinned: true, tag: 'G1' },
+          ...(selectedGenre1 !== selectedGenre2 ? [{ ...g2Obj, isPinned: true, tag: 'G2' }] : []),
+          ...otherList
+        ];
+      }
+
+      let html = '';
+      displayList.forEach(item => {
+        if (!item || !item.genre) return;
+        const isG1 = item.genre === selectedGenre1;
+        const isG2 = item.genre === selectedGenre2;
+
+        let badge = '';
+        let trClass = 'hover:bg-[#1a1a20] transition';
+        if (isG1) {
+          badge = '<span class="px-1 py-0.2 rounded bg-[#10b981]/30 text-[#10b981] text-[9px] font-bold mr-1">G1</span>';
+          trClass = 'bg-[#10b981]/15 font-bold border-l-2 border-[#10b981]';
+        } else if (isG2) {
+          badge = '<span class="px-1 py-0.2 rounded bg-[#a855f7]/30 text-[#a855f7] text-[9px] font-bold mr-1">G2</span>';
+          trClass = 'bg-[#a855f7]/15 font-bold border-l-2 border-[#a855f7]';
+        }
+
+        const cEnergy = getHeatColor(item.energy);
+        const cDance = getHeatColor(item.danceability);
+        const cValence = getHeatColor(item.valence);
+        const cAcous = getHeatColor(item.acousticness);
+
+        html += `
+          <tr class="${trClass}">
+            <td class="py-1 px-2 font-sans text-[11px] truncate max-w-[100px] text-white" title="${item.genre}">
+              ${badge}${item.genre}
+            </td>
+            <td class="py-1 px-1 text-center">
+              <span class="heat-cell inline-block w-12 py-0.5 rounded text-[10px] font-mono font-bold border border-[#27272a]/30" style="background-color: ${cEnergy.bg}; color: ${cEnergy.text};">
+                ${item.energy.toFixed(2)}
+              </span>
+            </td>
+            <td class="py-1 px-1 text-center">
+              <span class="heat-cell inline-block w-12 py-0.5 rounded text-[10px] font-mono font-bold border border-[#27272a]/30" style="background-color: ${cDance.bg}; color: ${cDance.text};">
+                ${item.danceability.toFixed(2)}
+              </span>
+            </td>
+            <td class="py-1 px-1 text-center">
+              <span class="heat-cell inline-block w-12 py-0.5 rounded text-[10px] font-mono font-bold border border-[#27272a]/30" style="background-color: ${cValence.bg}; color: ${cValence.text};">
+                ${item.valence.toFixed(2)}
+              </span>
+            </td>
+            <td class="py-1 px-1 text-center">
+              <span class="heat-cell inline-block w-12 py-0.5 rounded text-[10px] font-mono font-bold border border-[#27272a]/30" style="background-color: ${cAcous.bg}; color: ${cAcous.text};">
+                ${item.acousticness.toFixed(2)}
+              </span>
+            </td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = html;
+    }
+
+    function updateDashboard() {
+      renderRadarChart();
+      renderStatsCard();
+      renderBarChart();
+      renderHeatmap();
+    }
+
+    updateDashboard();
+  </script>
+</body>
+
+</html>
